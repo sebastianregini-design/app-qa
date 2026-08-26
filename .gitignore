@@ -46,3 +46,6 @@ __pycache__/
 *.tsbuildinfo
 
 app-example
+
+# QA automation runtime artifacts
+qa/reports/
