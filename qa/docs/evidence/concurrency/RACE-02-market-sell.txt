@@ -1,0 +1,52 @@
+RACE-02 | Concurrent MARKET SELL vs shared holdings
+
+Execution type: Targeted concurrency exploration
+Bugs tier: off
+Candidate: race-sell-63321cdc299f4cb6a1faf582eae0793c
+
+SETUP
+Instrument: DYCA
+Instrument ID: 1
+Last price: 45.72
+Seed BUY quantity: 10
+Holding before race: 10
+Cash before race: 999542.80
+SELL quantity per request: 7
+Combined SELL quantity: 14
+
+CONCURRENT REQUESTS
+
+Response A
+HTTP 201
+Order ID: 802159
+Side: SELL
+Type: MARKET
+Quantity: 7
+Price: 45.72
+Status: FILLED
+Created at: 2026-08-27T21:16:26.211Z
+
+Response B
+HTTP 400
+{"error":"Insufficient shares"}
+
+FINAL STATE
+FILLED competing SELL orders: 1
+DYCA holding quantity: 3
+Final cash: 999862.84
+
+EXPECTED HOLDING
+10 - 7 = 3
+
+EXPECTED CASH
+7 * 45.72 = 320.04
+999542.80 + 320.04 = 999862.84
+
+INVARIANTS
+PASS - At most one competing MARKET SELL consumed the available holdings.
+PASS - Holdings did not become negative.
+PASS - Final holdings match the FILLED SELL.
+PASS - Final cash matches the FILLED SELL.
+
+VERDICT
+PASS - No SELL race-condition invariant was violated in this controlled execution.

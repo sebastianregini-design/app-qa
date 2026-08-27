@@ -10,6 +10,7 @@ Cada hallazgo confirmado cuenta con un reporte detallado y evidencia asociada pa
 | -------------------------- | ----------------------------------------------------------------------------------------- | --------- | --------- | ----------------------------------------------- | ---------- |
 | [QA-001](./bugs/QA-001.md) | El detalle de una posición puede quedar desincronizado respecto del portfolio actualizado | Medium    | P1        | Portfolio / Detalle de posición                 | Confirmado |
 | [QA-002](./bugs/QA-002.md) | El último elemento de las listas queda parcialmente oculto por la navegación inferior     | Low       | P2        | Layout / Bottom navigation / Scrollable content | Confirmado |
+| [QA-003](./bugs/QA-003.md) | El resumen de una orden altera cantidades enteras extremadamente grandes                  | Medium    | P1        | Orders / Numeric validation                     | Confirmado |
 
 ## Criterio de severidad
 

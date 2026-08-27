@@ -1,0 +1,47 @@
+RACE-01 | Concurrent MARKET BUY vs shared cash
+
+Execution type: Targeted concurrency exploration
+Bugs tier: off
+Candidate: race-buy-456a06e4f70c40778343cd8dd4a23564
+
+SETUP
+Instrument: DYCA
+Instrument ID: 1
+Last price: 45.72
+Initial cash: 1000000.00
+Quantity per request: 13123
+Notional per request: 599983.56
+Combined notional: 1199967.12
+
+CONCURRENT REQUESTS
+
+Response A
+HTTP 400
+{"error":"Insufficient cash"}
+
+Response B
+HTTP 201
+Order ID: 786854
+Side: BUY
+Type: MARKET
+Quantity: 13123
+Price: 45.72
+Status: FILLED
+Created at: 2026-08-27T21:15:17.724Z
+
+FINAL STATE
+FILLED competing orders: 1
+DYCA holding quantity: 13123
+Final cash: 400016.44
+
+EXPECTED CASH
+1000000.00 - 599983.56 = 400016.44
+
+INVARIANTS
+PASS - At most one competing MARKET BUY consumed the available cash.
+PASS - Final cash is not negative.
+PASS - Holdings match the FILLED order.
+PASS - No overspending or lost-update inconsistency was observed.
+
+VERDICT
+PASS - No race-condition invariant was violated in this controlled execution.

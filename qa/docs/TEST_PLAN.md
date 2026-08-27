@@ -674,6 +674,7 @@ Durante la exploración se confirmaron dos defectos funcionales:
 
 - `QA-001` — inconsistencia de sincronización en Position Detail respecto del portfolio actualizado.
 - `QA-002` — el último elemento de listas scrollables puede quedar parcialmente oculto por la navegación inferior.
+- `QA-003` — el resumen de una orden puede representar una cantidad diferente de la ingresada para enteros extremadamente grandes.
 
 Detalle:
 
@@ -696,6 +697,14 @@ No se incorporó deliberadamente como test bloqueante de la golden mobile suite 
 Fue reproducido en Portfolio, Mercados y Órdenes.
 
 El elemento permanece funcional, por lo que se clasifica como un defecto de usabilidad/layout de severidad `Low` y prioridad `P2`.
+
+### QA-003
+
+`QA-003` afecta la integridad de la información presentada en el formulario de órdenes para cantidades enteras extremadamente grandes.
+
+La aplicación permite ingresar `9007199254740993`, pero el resumen de la operación representa `9007199254740992`.
+
+El backend rechaza la operación utilizada para la reproducción, por lo que no se confirmó una ejecución financiera con cantidad incorrecta. El defecto se limita a la inconsistencia de validación/representación demostrada por la evidencia.
 
 ## Se mantiene como finding manual debido a que su naturaleza es principalmente visual y una automatización funcional no aportaría una señal proporcional al costo de mantenimiento.
 
