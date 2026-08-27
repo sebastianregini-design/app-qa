@@ -670,21 +670,34 @@ Las ejecuciones de sensibilidad sobre `easy`, `medium` y `hard` deberían manten
 
 ## 21. Hallazgos conocidos
 
-Durante la exploración se confirmó un defecto funcional:
+Durante la exploración se confirmaron dos defectos funcionales:
 
 - `QA-001` — inconsistencia de sincronización en Position Detail respecto del portfolio actualizado.
+- `QA-002` — el último elemento de listas scrollables puede quedar parcialmente oculto por la navegación inferior.
 
 Detalle:
 
 [`BUG_REPORT.md`](./BUG_REPORT.md)
 
-Este defecto no modifica las expectativas de negocio del backend, pero sí influye en la selección de cobertura mobile E2E.
+### QA-001
 
-`QA-001` permanece documentado como finding manual con evidencia reproducible.
+`QA-001` afecta la consistencia de información presentada entre Portfolio y Position Detail después de determinadas secuencias de navegación y actualización de posición.
 
-No se incorporó deliberadamente como test bloqueante de la golden mobile suite mientras el defecto permanece abierto. Esta decisión evita convertir un defecto conocido en ruido permanente del quality gate.
+El backend mantiene el estado financiero correcto, pero el detalle puede presentar información desactualizada.
 
----
+El defecto permanece documentado como finding manual con evidencia reproducible.
+
+No se incorporó deliberadamente como test bloqueante de la golden mobile suite mientras permanece abierto. Esta decisión evita convertir un defecto conocido en ruido permanente del quality gate.
+
+### QA-002
+
+`QA-002` afecta la visualización del último elemento en determinadas listas scrollables.
+
+Fue reproducido en Portfolio, Mercados y Órdenes.
+
+El elemento permanece funcional, por lo que se clasifica como un defecto de usabilidad/layout de severidad `Low` y prioridad `P2`.
+
+## Se mantiene como finding manual debido a que su naturaleza es principalmente visual y una automatización funcional no aportaría una señal proporcional al costo de mantenimiento.
 
 ## 22. Observaciones técnicas de baseline
 

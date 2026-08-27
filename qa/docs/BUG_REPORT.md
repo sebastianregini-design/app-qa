@@ -6,9 +6,10 @@ Cada hallazgo confirmado cuenta con un reporte detallado y evidencia asociada pa
 
 ## Hallazgos confirmados
 
-| ID                         | Título                                                                                    | Severidad | Prioridad | Área                            | Estado     |
-| -------------------------- | ----------------------------------------------------------------------------------------- | --------- | --------- | ------------------------------- | ---------- |
-| [QA-001](./bugs/QA-001.md) | El detalle de una posición puede quedar desincronizado respecto del portfolio actualizado | Medium    | P1        | Portfolio / Detalle de posición | Confirmado |
+| ID                         | Título                                                                                    | Severidad | Prioridad | Área                                            | Estado     |
+| -------------------------- | ----------------------------------------------------------------------------------------- | --------- | --------- | ----------------------------------------------- | ---------- |
+| [QA-001](./bugs/QA-001.md) | El detalle de una posición puede quedar desincronizado respecto del portfolio actualizado | Medium    | P1        | Portfolio / Detalle de posición                 | Confirmado |
+| [QA-002](./bugs/QA-002.md) | El último elemento de las listas queda parcialmente oculto por la navegación inferior     | Low       | P2        | Layout / Bottom navigation / Scrollable content | Confirmado |
 
 ## Criterio de severidad
 
@@ -22,4 +23,4 @@ Los problemas de tooling o baseline técnico que no representan un defecto funci
 
 En particular, el type checking global del proyecto presenta una observación baseline relacionada con el side-effect import de `../global.css` utilizado desde `src/app/_layout.tsx`.
 
-Esta observación está documentada en el README y se mantiene separada de `QA-001`.
+Esta observación está documentada en el README y se mantiene separada de los defectos funcionales.
