@@ -1,11 +1,11 @@
 import {defineConfig} from "@playwright/test"
+import path from "node:path"
 
 import {createExecutionContext} from "./support/execution-context"
 import {getRunReportPaths} from "./support/report-paths"
 
 const executionContext = createExecutionContext()
 
-// Propagate a single execution identity to every Playwright worker.
 process.env.QA_RUN_ID = executionContext.runId
 process.env.QA_BUGS_TIER = executionContext.bugsTier
 
@@ -44,7 +44,7 @@ export default defineConfig({
   outputDir: reportPaths.testResults,
 
   reporter: [
-    ["list"],
+    [path.resolve(__dirname, "reporters", "console-reporter.ts")],
     [
       "html",
       {

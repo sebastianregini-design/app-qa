@@ -13,7 +13,7 @@ function shortHash(value: string): string {
 
 export function createTestIdentity(
   title: string,
-  titlePath: readonly string[],
+  playwrightTestId: string,
   retry: number
 ): TestIdentity {
   const match = title.match(SCENARIO_ID_PATTERN)
@@ -24,8 +24,12 @@ export function createTestIdentity(
     )
   }
 
+  if (!playwrightTestId.trim()) {
+    throw new Error("Playwright test ID is required")
+  }
+
   const scenarioId = match[1]
-  const uniqueSource = `${titlePath.join(" > ")}|retry:${retry}`
+  const uniqueSource = `${playwrightTestId}|retry:${retry}`
 
   return {
     scenarioId,

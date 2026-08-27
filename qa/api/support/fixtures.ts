@@ -32,10 +32,9 @@ export const test = base.extend<ApiFixtures>({
   testIdentity: async ({request: _request}, provide, testInfo) => {
     const identity = createTestIdentity(
       testInfo.title,
-      testInfo.titlePath,
+      testInfo.testId,
       testInfo.retry
     )
-
     await provide(identity)
   },
 
