@@ -1,7 +1,9 @@
 # Cocos QA Challenge - Postman
 
 ## Import
+
 Import both files into Postman:
+
 - `Cocos-QA-Challenge.postman_collection.json`
 - `Cocos-QA-Local.postman_environment.json`
 
