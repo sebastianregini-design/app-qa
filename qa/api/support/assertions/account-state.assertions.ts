@@ -21,16 +21,31 @@ export type StableOrderObservation = Readonly<{
 }>
 
 export async function captureAccountState(
-  api: TradingApiClient
+  api: TradingApiClient,
+  candidateId?: string
 ): Promise<AccountState> {
-  const portfolioResponse = await api.getPortfolio()
+  const portfolioResponse =
+    candidateId === undefined
+      ? await api.getPortfolio()
+      : await api.raw({
+          method: "GET",
+          path: "/portfolio",
+          candidateId,
+        })
 
   expect(
     portfolioResponse.status,
     "GET /portfolio should return HTTP 200 while capturing account state"
   ).toBe(200)
 
-  const ordersResponse = await api.getOrders()
+  const ordersResponse =
+    candidateId === undefined
+      ? await api.getOrders()
+      : await api.raw({
+          method: "GET",
+          path: "/orders",
+          candidateId,
+        })
 
   expect(
     ordersResponse.status,
