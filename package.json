@@ -15,7 +15,7 @@
     "qa:lint": "eslint qa",
     "qa:typecheck:mobile": "tsc --noEmit -p qa/mobile/tsconfig.json",
     "qa:check": "bun run qa:format:check && bun run qa:lint && bun run qa:typecheck:mobile",
-    "qa:unit": "bun test",
+    "qa:unit": "bun test src",
     "qa:api": "playwright test --config=qa/api/playwright.config.ts",
     "qa:mobile": "wdio run qa/mobile/wdio.conf.ts",
     "qa:all": "bun run qa:check && bun run qa:unit && bun run qa:api && bun run qa:mobile"
