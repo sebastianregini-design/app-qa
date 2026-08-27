@@ -8,6 +8,8 @@ type CreateMarketOrderOptions = {
   quantity: number
 }
 
+type MobileOrder = Record<string, unknown>
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 
@@ -40,6 +42,30 @@ export const resetMobileCandidateState = async (): Promise<void> => {
       `Unable to reset mobile candidate state. HTTP ${response.status}: ${JSON.stringify(body)}`
     )
   }
+}
+
+export const getMobileOrders = async (): Promise<MobileOrder[]> => {
+  const environment = getMobileEnvironment()
+
+  const response = await fetch(new URL("/orders", environment.apiBaseUrl), {
+    method: "GET",
+    headers: getMobileApiHeaders(),
+    signal: AbortSignal.timeout(10_000),
+  })
+
+  const body = await parseJsonResponse(response)
+
+  if (
+    response.status !== 200 ||
+    !Array.isArray(body) ||
+    !body.every(isRecord)
+  ) {
+    throw new Error(
+      `Unable to read mobile candidate orders. HTTP ${response.status}: ${JSON.stringify(body)}`
+    )
+  }
+
+  return body
 }
 
 export const createMobileMarketOrder = async ({
