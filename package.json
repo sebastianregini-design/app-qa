@@ -10,7 +10,15 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "qa:format:check": "prettier --check qa README.md package.json src/features/orders/orderValidation.test.ts",
+    "qa:lint": "eslint qa src/features/orders/orderValidation.test.ts",
+    "qa:typecheck:mobile": "tsc --noEmit -p qa/mobile/tsconfig.json",
+    "qa:check": "bun run qa:format:check && bun run qa:lint && bun run qa:typecheck:mobile",
+    "qa:unit": "bun test",
+    "qa:api": "playwright test --config=qa/api/playwright.config.ts",
+    "qa:mobile": "wdio run qa/mobile/wdio.conf.ts",
+    "qa:all": "bun run qa:check && bun run qa:unit && bun run qa:api && bun run qa:mobile"
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.14",
