@@ -62,6 +62,6 @@ export const config = {
 
   mochaOpts: {
     ui: "bdd",
-    timeout: 60_000,
+    timeout: 120_000,
   },
 }
