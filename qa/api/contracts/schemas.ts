@@ -33,3 +33,7 @@ export const orderResponseSchema = z
 export const ordersResponseSchema = z.array(orderResponseSchema)
 
 export type Instrument = z.infer<typeof instrumentSchema>
+
+export const errorResponseSchema = z.object({
+  error: z.string().min(1),
+})
