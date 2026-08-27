@@ -42,15 +42,15 @@ La aplicación permite:
 
 ### Endpoints principales
 
-| Método | Endpoint | Responsabilidad |
-|---|---|---|
-| GET | `/` | Health check |
-| GET | `/instruments` | Obtener instrumentos |
-| GET | `/search?query=` | Buscar instrumentos |
-| GET | `/portfolio` | Obtener cash y holdings |
-| GET | `/orders` | Obtener historial de órdenes |
-| POST | `/orders` | Crear órdenes |
-| POST | `/reset` | Reiniciar estado del candidato |
+| Método | Endpoint         | Responsabilidad                |
+| ------ | ---------------- | ------------------------------ |
+| GET    | `/`              | Health check                   |
+| GET    | `/instruments`   | Obtener instrumentos           |
+| GET    | `/search?query=` | Buscar instrumentos            |
+| GET    | `/portfolio`     | Obtener cash y holdings        |
+| GET    | `/orders`        | Obtener historial de órdenes   |
+| POST   | `/orders`        | Crear órdenes                  |
+| POST   | `/reset`         | Reiniciar estado del candidato |
 
 ---
 
@@ -111,7 +111,10 @@ No se debe permitir:
 
 - comprar por encima del efectivo disponible;
 - vender más acciones que las disponibles;
-- reutilizar cash o acciones reservadas por órdenes pendientes.
+- reutilizar cash reservado por órdenes BUY LIMIT pendientes;
+- reutilizar acciones reservadas por órdenes SELL LIMIT pendientes.
+
+El portfolio debe ser consistente con las órdenes efectivamente ejecutadas y con las reservas de operaciones pendientes.
 
 ### 3.7 Aislamiento
 
@@ -144,30 +147,33 @@ El estado debe permanecer aislado por `X-Candidate-Id`.
 - liberación de reservas;
 - aislamiento por candidato;
 - reset;
-- contratos básicos de respuesta.
+- contratos básicos de respuesta;
+- invariantes financieras y de estado.
 
-#### Aplicación
+#### Aplicación / cliente
 
 - visualización de mercados;
 - búsqueda de instrumentos;
 - creación de órdenes desde UI;
 - MARKET BUY;
-- MARKET SELL;
+- MARKET SELL parcial;
 - conversión ARS → acciones;
 - validaciones de inputs;
-- mensajes de error;
+- tratamiento visible de errores;
 - historial;
 - portfolio;
-- detalle de posición;
+- detalle de posición mediante exploración manual;
 - navegación crítica entre Mercados, Órdenes y Portfolio.
 
 #### Calidad técnica
 
 - tests existentes del cliente;
-- type checking;
-- lint / format checks;
+- tests adicionales de lógica de órdenes;
+- type checking específico de la automatización mobile;
+- lint y format checks;
 - reproducibilidad del setup;
-- reporting automatizado.
+- reporting automatizado;
+- evidencia de ejecución.
 
 ---
 
@@ -185,7 +191,8 @@ Salvo que durante la ejecución aparezca un riesgo evidente, quedan fuera de alc
 - testing exhaustivo de iOS;
 - persistencia de largo plazo;
 - pruebas de concurrencia distribuida;
-- validación de infraestructura interna del backend.
+- validación de infraestructura interna del backend;
+- automatización E2E exhaustiva de todos los escenarios ya cubiertos en API.
 
 La ejecución mobile principal se realiza sobre Android Emulator.
 
@@ -195,29 +202,27 @@ La ejecución mobile principal se realiza sobre Android Emulator.
 
 La priorización se basa en impacto financiero, integridad de estado y probabilidad de afectar journeys principales.
 
-| Riesgo | Impacto | Prioridad |
-|---|---|---|
-| Cash incorrecto después de una operación | Crítico | P0 |
-| Holdings incorrectos | Crítico | P0 |
-| Orden MARKET válida no ejecutada correctamente | Alto | P0 |
-| Orden inválida ejecutada o persistida | Crítico | P0 |
-| Reserva de cash incorrecta en BUY LIMIT | Alto | P0 |
-| Reserva de acciones incorrecta en SELL LIMIT | Alto | P0 |
-| Reserva no liberada tras REJECTED | Alto | P0 |
-| Estado compartido entre candidatos | Crítico | P0 |
-| Conversión ARS → quantity incorrecta | Alto | P1 |
-| Portfolio y detalle inconsistentes | Alto | P1 |
-| Búsqueda incorrecta | Medio | P2 |
-| Mensajes de error poco claros | Medio | P2 |
-| Problemas cosméticos | Bajo | P2 |
+| Riesgo                                         | Impacto | Prioridad |
+| ---------------------------------------------- | ------- | --------- |
+| Cash incorrecto después de una operación       | Crítico | P0        |
+| Holdings incorrectos                           | Crítico | P0        |
+| Orden MARKET válida no ejecutada correctamente | Alto    | P0        |
+| Orden inválida ejecutada o persistida          | Crítico | P0        |
+| Reserva de cash incorrecta en BUY LIMIT        | Alto    | P0        |
+| Reserva de acciones incorrecta en SELL LIMIT   | Alto    | P0        |
+| Reserva no liberada tras REJECTED              | Alto    | P0        |
+| Estado compartido entre candidatos             | Crítico | P0        |
+| Conversión ARS → quantity incorrecta           | Alto    | P1        |
+| Portfolio y detalle inconsistentes             | Alto    | P1        |
+| Búsqueda incorrecta                            | Medio   | P2        |
+| Mensajes de error poco claros                  | Medio   | P2        |
+| Problemas cosméticos                           | Bajo    | P2        |
 
 ---
 
 ## 7. Priorización de cobertura
 
 ### P0 — Quality gate
-
-Debe ejecutarse en cada pipeline relevante.
 
 Incluye:
 
@@ -265,7 +270,7 @@ La estrategia evita duplicar indiscriminadamente los mismos casos en todas las c
 
 ### 8.1 API automation
 
-Será la capa principal para reglas financieras y manejo de estado.
+La API automation es la capa principal para reglas financieras y manejo de estado.
 
 Objetivos:
 
@@ -276,20 +281,25 @@ Objetivos:
 - fácil aislamiento;
 - reporting reproducible.
 
-Casos ideales para API:
+La implementación utiliza Playwright Test con TypeScript, validación de contratos y assertions orientadas a invariantes de negocio.
+
+Cobertura principal:
 
 - headers;
+- reset;
+- instrumentos;
+- search;
 - MARKET;
 - LIMIT;
 - reservas;
 - errores de negocio;
 - portfolio;
-- aislamiento;
+- candidate isolation;
 - contratos.
 
 ### 8.2 Lógica de cliente
 
-Las reglas que pertenecen al frontend deben validarse cerca de la implementación.
+Las reglas que pertenecen al frontend se validan cerca de su implementación.
 
 Ejemplo principal:
 
@@ -297,21 +307,39 @@ Ejemplo principal:
 
 Una prueba únicamente API no puede validar esta regla porque la API recibe `quantity`, no el monto original ingresado por el usuario.
 
-Se reutilizará el runner de tests existente cuando corresponda.
+Se reutiliza el runner de tests existente del proyecto.
+
+La cobertura adicional incluye:
+
+- conversión ARS a acciones;
+- cantidades fraccionarias;
+- validación de fondos en modo ARS;
+- precio LIMIT válido;
+- semántica del payload generado.
 
 ### 8.3 Mobile E2E
 
-La cobertura mobile será deliberadamente reducida y enfocada en journeys donde la UI aporta comportamiento adicional.
+La cobertura mobile es deliberadamente reducida y se enfoca en journeys donde la UI agrega valor de integración que no puede obtenerse únicamente desde API.
 
-Journeys candidatos:
+Escenarios implementados:
 
-- buscar instrumento → abrir ticket;
-- BUY MARKET → historial → portfolio;
-- ingreso por monto ARS → quantity entera;
-- portfolio → detalle de posición;
-- manejo visible de errores financieros.
+- `MOB-01` — Search → DYCA → BUY MARKET → Portfolio → Orders.
+- `MOB-02` — seed determinístico por API → Search → DYCA → SELL MARKET parcial → Portfolio → Orders.
+- `MOB-03` — Search → DYCA → intento de BUY MARKET con cash insuficiente → permanencia en estado de ingreso → ausencia de orden persistida.
 
-No se pretende duplicar toda la suite API desde la UI.
+Los escenarios mobile son independientes entre sí y controlan sus propias precondiciones.
+
+Cuando un preestado puede prepararse de forma más confiable y económica mediante API, se utiliza como setup en lugar de repetir navegación UI que no forma parte del comportamiento bajo prueba.
+
+No se pretende duplicar la suite API desde la UI.
+
+Las reglas financieras exactas permanecen principalmente en API automation, mientras que mobile valida:
+
+- navegación crítica;
+- wiring entre UI y backend;
+- ingreso y envío de órdenes;
+- feedback de éxito o rechazo;
+- actualización visible de Portfolio y Orders.
 
 ### 8.4 Exploración manual
 
@@ -329,24 +357,23 @@ Postman se utiliza como apoyo a esta exploración y no reemplaza la suite automa
 
 ## 9. Matriz de cobertura
 
-| Regla / riesgo | API | Unit / Client | Mobile E2E | Manual |
-|---|---:|---:|---:|---:|
-| Headers obligatorios | Sí | No | No | Sí |
-| Instrumentos | Sí | No | Smoke | Sí |
-| Search | Sí | Parcial | Sí | Sí |
-| MARKET BUY | Sí | No | Sí | Sí |
-| MARKET SELL | Sí | No | Sí | Sí |
-| Cash accounting | Sí | Parcial | Smoke | Sí |
-| Holdings accounting | Sí | Parcial | Smoke | Sí |
-| ARS → quantity | No | Sí | Sí | Sí |
-| Quantity inválida | Sí | Sí | Smoke | Sí |
-| Saldo insuficiente | Sí | No | Smoke | Sí |
-| Holdings insuficientes | Sí | No | Smoke | Sí |
-| LIMIT PENDING | Sí | No | Smoke | Sí |
-| Reserva BUY LIMIT | Sí | No | No | Sí |
-| Reserva SELL LIMIT | Sí | No | No | Sí |
-| Candidate isolation | Sí | No | No | Sí |
-| Portfolio detail | API como oracle | Parcial | Sí | Sí |
+| Regla / riesgo                 | API             | Unit / Client             | Mobile E2E            | Manual   |
+| ------------------------------ | --------------- | ------------------------- | --------------------- | -------- |
+| Reset / estado inicial         | `API-01`        | No                        | Setup MOB             | Sí       |
+| Headers obligatorios           | `API-02`        | No                        | No                    | Sí       |
+| Instrumentos / Search          | `API-03`        | No                        | `MOB-01/02/03`        | Sí       |
+| MARKET BUY                     | `API-04`        | No                        | `MOB-01`              | Sí       |
+| MARKET SELL                    | `API-05`        | No                        | `MOB-02`              | Sí       |
+| Cash accounting                | `API-04/06/07`  | Parcial                   | `MOB-03` como rechazo | Sí       |
+| Holdings accounting            | `API-04/05/08`  | Parcial                   | `MOB-02`              | Sí       |
+| ARS → quantity                 | No              | `orderValidation.test.ts` | No                    | Sí       |
+| Quantity inválida              | `API-06`        | `orderValidation.test.ts` | No                    | Sí       |
+| Saldo insuficiente             | `API-06`        | No                        | `MOB-03`              | Sí       |
+| Holdings insuficientes         | `API-06`        | No                        | No                    | Sí       |
+| LIMIT BUY / reserva de cash    | `API-07`        | No                        | No                    | Sí       |
+| LIMIT SELL / reserva de shares | `API-08`        | No                        | No                    | Sí       |
+| Candidate isolation            | `API-09`        | No                        | No                    | Sí       |
+| Portfolio detail               | API como oracle | No                        | No                    | `QA-001` |
 
 ---
 
@@ -356,7 +383,11 @@ Los tests no deben depender de un único estado compartido.
 
 ### Candidate IDs
 
-Para ejecución automatizada se utilizarán candidate IDs independientes del usuario utilizado durante la exploración manual.
+La estrategia depende de la capa de prueba.
+
+#### API automation
+
+Los escenarios stateful utilizan candidate IDs aislados y generados a partir del contexto de ejecución/test.
 
 Ejemplo conceptual:
 
@@ -366,36 +397,50 @@ Esto evita:
 
 - contaminación entre ejecuciones;
 - dependencia del orden;
-- interferencia con exploración manual;
+- interferencia entre tests;
 - conflictos durante paralelización.
+
+#### Mobile E2E
+
+Mobile utiliza el candidate configurado mediante:
+
+`EXPO_PUBLIC_CANDIDATE_ID`
+
+Cada escenario mobile restablece explícitamente sus precondiciones mediante `/reset` y prepara únicamente el estado requerido.
+
+Los tests mobile no dependen del resultado de otro test mobile.
 
 ### Instrumentos
 
-Los tests no deberían asumir datos innecesarios cuando puedan obtenerlos dinámicamente desde `/instruments`.
+Los tests evitan asumir datos innecesarios cuando pueden obtenerlos dinámicamente desde `/instruments`.
 
-Cuando un escenario necesite un instrumento conocido, el ticker deberá ser configurable.
+Cuando un escenario necesita un instrumento conocido, el dato utilizado debe ser explícito y estar limitado al comportamiento que se pretende validar.
 
 ---
 
 ## 11. Aislamiento y manejo de estado
 
-Cada escenario stateful debe controlar explícitamente sus precondiciones.
+Cada escenario stateful controla explícitamente sus precondiciones.
 
 Estrategia principal:
 
-1. obtener candidate ID aislado;
-2. ejecutar `/reset`;
+1. obtener o utilizar un candidate ID aislado;
+2. ejecutar `/reset` cuando corresponda;
 3. preparar únicamente el estado necesario;
 4. ejecutar el comportamiento;
 5. validar órdenes y portfolio.
 
-No se debe depender del estado dejado por un test anterior.
+No se depende del estado dejado por un test anterior.
+
+Los tests API pueden ejecutarse en paralelo gracias al aislamiento por candidate ID.
+
+Los tests mobile se ejecutan serialmente y cada escenario restaura su propio estado.
 
 ---
 
 ## 12. Estrategia para `/reset`
 
-`/reset` se utilizará como mecanismo de preparación de datos únicamente en el ambiente del challenge.
+`/reset` se utiliza como mecanismo de preparación de datos únicamente en el ambiente del challenge.
 
 No se lo considera una dependencia aceptable para una estrategia de producción.
 
@@ -403,11 +448,12 @@ No se lo considera una dependencia aceptable para una estrategia de producción.
 
 La estrategia preferida sería:
 
-1. generar usuarios/cuentas efímeras por ejecución;
+1. generar usuarios o cuentas efímeras por ejecución;
 2. utilizar datos aislados por run ID;
 3. disponer de APIs de seed/factory en ambientes de prueba;
 4. preparar estado mediante operaciones públicas válidas;
-5. utilizar assertions state-aware cuando no pueda garantizarse estado vacío.
+5. utilizar assertions state-aware cuando no pueda garantizarse estado vacío;
+6. limitar cualquier cleanup a recursos propiedad del propio test.
 
 El objetivo es mantener tests independientes sin requerir destrucción global de datos.
 
@@ -415,7 +461,7 @@ El objetivo es mantener tests independientes sin requerir destrucción global de
 
 ## 13. LIMIT no determinístico
 
-No se utilizarán sleeps fijos para esperar un estado terminal.
+No se utilizan sleeps fijos para esperar un estado terminal.
 
 Patrón incorrecto:
 
@@ -427,7 +473,7 @@ Ese enfoque sería flaky porque la especificación permite:
 - `FILLED`;
 - `REJECTED`.
 
-La estrategia será validar invariantes según el estado observado.
+La automatización observa el estado y valida invariantes compatibles con la transición permitida.
 
 ### Si permanece PENDING
 
@@ -449,13 +495,13 @@ Validar:
 Validar:
 
 - reserva liberada;
-- portfolio restaurado correctamente.
+- portfolio consistente con la liberación.
 
 ---
 
 ## 14. Contratos
 
-Se validarán contratos relevantes sin acoplar excesivamente la suite a campos no esenciales.
+Se validan contratos relevantes sin acoplar excesivamente la suite a campos no esenciales.
 
 Ejemplos:
 
@@ -485,7 +531,7 @@ Campos de negocio relevantes:
 - `status`;
 - `created_at`.
 
-Se priorizarán contratos semánticos sobre assertions excesivamente rígidas que generen falsos positivos ante extensiones compatibles de la API.
+Se priorizan contratos semánticos sobre assertions excesivamente rígidas que generen falsos positivos ante extensiones compatibles de la API.
 
 ---
 
@@ -500,21 +546,17 @@ Se priorizarán contratos semánticos sobre assertions excesivamente rígidas qu
 
 ### Golden baseline
 
-`off` es la única configuración utilizada como quality gate principal.
+`off` es la configuración utilizada como quality gate principal.
 
-La suite debe quedar verde con `off`.
+La golden suite debe quedar verde con `off`.
 
-### Bug tiers
+### Sensitivity / mutation runs
 
-Una vez establecida la baseline, se ejecutará la misma cobertura sobre:
+Los tiers `easy`, `medium` y `hard` pueden utilizarse como ejecuciones no bloqueantes para evaluar la sensibilidad de la suite ante defectos intencionalmente introducidos.
 
-- `easy`;
-- `medium`;
-- `hard`.
+El objetivo de esas ejecuciones no es obtener una suite verde, sino verificar que la automatización detecta cambios incorrectos de comportamiento.
 
-El objetivo no es hacer que esas ejecuciones queden verdes, sino evaluar la sensibilidad de la suite ante comportamientos defectuosos.
-
-Se tratarán como una forma de mutation testing controlado.
+Estas ejecuciones deben mantenerse separadas del golden quality gate para no confundir defectos intencionales con regresiones de la baseline.
 
 ---
 
@@ -527,7 +569,9 @@ Antes de ejecutar la suite:
 - variables requeridas configuradas;
 - `X-Enable-Bugs=off` para golden run;
 - candidate IDs válidos;
-- ambiente mobile disponible cuando corresponda.
+- ambiente mobile disponible cuando corresponda;
+- Metro disponible para ejecución mobile;
+- aplicación Android instalada para ejecución mobile.
 
 ---
 
@@ -535,58 +579,78 @@ Antes de ejecutar la suite:
 
 La golden suite se considera aceptable cuando:
 
-- P0 automatizados pasan con `bugsTier=off`;
-- no existen defectos High abiertos sin documentar;
-- fallos conocidos poseen trazabilidad;
-- resultados son reproducibles;
+- los P0 automatizados pasan con `bugsTier=off`;
+- no existen defectos de alto impacto sin documentar;
+- los fallos conocidos poseen trazabilidad;
+- los resultados son reproducibles;
 - los tests no dependen del orden;
 - LIMIT no presenta flakiness por esperas arbitrarias;
-- reporting es legible;
-- README permite una ejecución clara.
+- el reporting es legible;
+- README permite una ejecución clara;
+- los artifacts necesarios quedan disponibles para diagnóstico.
 
 ---
 
 ## 18. Reporting y evidencia
 
-Se mantendrán separados:
+Se mantienen separados los defectos funcionales de los artifacts generados por automatización.
 
 ### Defectos
 
+Índice:
+
 `qa/docs/BUG_REPORT.md`
 
-con detalle por bug en:
+Detalle:
 
 `qa/docs/bugs/`
 
-y evidencia seleccionada en:
+Evidencia seleccionada:
 
 `qa/docs/evidence/`
 
-### Reportes automáticos
+### API automation
 
-La suite generará reportes legibles para humanos y CI.
+Cada ejecución genera bajo `qa/reports/`:
 
-Formatos objetivo:
+- salida de consola estructurada;
+- reporte HTML de Playwright;
+- JUnit XML;
+- artifacts/evidencia asociados al run.
 
-- HTML;
-- JUnit XML.
+### Mobile E2E
+
+Cada escenario genera:
+
+- grabación de video;
+- screenshot final;
+- page source XML;
+- metadata estructurada (`evidence.json`).
+
+Los artifacts mobile se almacenan bajo:
+
+`qa/reports/mobile/<run-id>/evidence/<scenario-id>/`
 
 Los reportes generados no sustituyen al bug report funcional.
 
 ---
 
-## 19. CI
+## 19. Integración continua propuesta
 
-La estrategia de CI deberá incluir como mínimo:
+No se incluye inicialmente un pipeline CI específico como parte de la implementación funcional del challenge.
+
+En una integración continua real, la estrategia recomendada incluye como mínimo:
 
 1. instalación reproducible;
 2. quality checks relevantes;
 3. golden API suite con `bugsTier=off`;
-4. tests de lógica cliente;
-5. generación de reportes;
+4. tests de lógica de cliente;
+5. generación y publicación de reportes;
 6. artifacts ante fallos.
 
-Las ejecuciones sobre `easy`, `medium` y `hard` podrán ejecutarse como jobs separados y no necesariamente bloquear el merge.
+La suite mobile debería ejecutarse en infraestructura Android dedicada o en un job separado debido a sus requisitos de emulador, aplicación instalada, Metro y Appium.
+
+Las ejecuciones de sensibilidad sobre `easy`, `medium` y `hard` deberían mantenerse como jobs no bloqueantes separados del golden quality gate.
 
 ---
 
@@ -600,12 +664,13 @@ Las ejecuciones sobre `easy`, `medium` y `hard` podrán ejecutarse como jobs sep
 - El estado está aislado por candidate ID.
 - El backend es la autoridad final para cash, holdings y reglas de negocio.
 - La aplicación puede realizar validaciones adicionales de UX sin reemplazar la validación backend.
+- La automatización mobile se ejecuta contra una instancia Android preparada previamente.
 
 ---
 
 ## 21. Hallazgos conocidos
 
-Durante la exploración se confirmó al menos un defecto funcional:
+Durante la exploración se confirmó un defecto funcional:
 
 - `QA-001` — inconsistencia de sincronización en Position Detail respecto del portfolio actualizado.
 
@@ -615,11 +680,34 @@ Detalle:
 
 Este defecto no modifica las expectativas de negocio del backend, pero sí influye en la selección de cobertura mobile E2E.
 
+`QA-001` permanece documentado como finding manual con evidencia reproducible.
+
+No se incorporó deliberadamente como test bloqueante de la golden mobile suite mientras el defecto permanece abierto. Esta decisión evita convertir un defecto conocido en ruido permanente del quality gate.
+
 ---
 
-## 22. Principios de automatización
+## 22. Observaciones técnicas de baseline
 
-La implementación deberá seguir estos principios:
+El type checking global del proyecto presenta una observación baseline relacionada con el side-effect import de `../global.css` desde `src/app/_layout.tsx`.
+
+El stylesheet existe, pero TypeScript no encuentra una declaración correspondiente para ese side-effect import.
+
+Esta observación:
+
+- no fue introducida por la automatización;
+- no se clasifica como defecto funcional del producto;
+- se mantiene separada de `QA-001`;
+- se documenta también en el README.
+
+La automatización mobile posee su propio type check mediante:
+
+`bun run qa:typecheck:mobile`
+
+---
+
+## 23. Principios de automatización
+
+La implementación sigue estos principios:
 
 - tests independientes;
 - datos explícitos;
@@ -631,4 +719,6 @@ La implementación deberá seguir estos principios:
 - mínima duplicación entre capas;
 - configuración por variables de entorno;
 - ejecución portable;
-- trazabilidad entre riesgo, test y hallazgo.
+- trazabilidad entre riesgo, test y hallazgo;
+- evidencia útil ante éxito y fallo;
+- separación entre quality gate y experimentación con bug tiers.
