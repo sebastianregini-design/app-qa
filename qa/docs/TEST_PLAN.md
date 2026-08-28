@@ -744,3 +744,26 @@ La implementación sigue estos principios:
 - trazabilidad entre riesgo, test y hallazgo;
 - evidencia útil ante éxito y fallo;
 - separación entre quality gate y experimentación con bug tiers.
+
+---
+
+## Validación final
+
+La estrategia implementada fue validada end-to-end contra la baseline `X-Enable-Bugs=off`.
+
+Resultados finales:
+
+- static quality checks: PASS;
+- unit tests: 50/50 PASS;
+- API regression: 21/21 PASS, 0 flaky, 0 skipped;
+- mobile E2E: 3/3 PASS;
+- `bun run qa:all`: PASS;
+- GitHub Actions quality gate: PASS.
+
+La suite API también fue ejecutada contra `easy`, `medium` y `hard`.
+
+En los tres niveles con defectos intencionales comenzaron a fallar tests que permanecen verdes con `off`, validando sensibilidad frente a cambios de comportamiento.
+
+El detalle de las ejecuciones está disponible en:
+
+[`EXECUTION_RESULTS.md`](./EXECUTION_RESULTS.md)

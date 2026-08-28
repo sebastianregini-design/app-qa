@@ -1,5 +1,3 @@
-@'
-
 # Exploración dirigida de concurrencia
 
 ## Objetivo
@@ -193,5 +191,3 @@ Se observó protección frente a:
 - doble compromiso concurrente de cash en LIMIT BUY.
 
 No se generó un bug report a partir de estos escenarios porque no se confirmó comportamiento incorrecto.
-'@ | Set-Content `  .\qa\docs\CONCURRENCY_EXPLORATION.md`
--Encoding utf8

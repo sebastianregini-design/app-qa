@@ -4,6 +4,13 @@ Este documento funciona como índice de los defectos confirmados durante la expl
 
 Cada hallazgo confirmado cuenta con un reporte detallado y evidencia asociada para mantener trazabilidad, legibilidad y facilidad de revisión.
 
+> Todos los hallazgos incluidos en este reporte fueron reproducidos con
+> `X-Enable-Bugs=off`.
+>
+> Los fallos observados al ejecutar la suite contra `easy`, `medium` y `hard`
+> corresponden a defectos intencionalmente inyectados por el challenge y no se
+> clasifican como bugs de producto.
+
 ## Hallazgos confirmados
 
 | ID                         | Título                                                                                    | Severidad | Prioridad | Área                                            | Estado     |
