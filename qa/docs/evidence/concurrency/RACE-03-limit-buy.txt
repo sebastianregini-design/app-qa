@@ -1,0 +1,57 @@
+RACE-03 | Concurrent LIMIT BUY vs shared cash reservation
+
+Execution type: Targeted concurrency exploration
+Bugs tier: off
+Candidate: race-limit-buy-9bde961ac4a64c239ccbb13a5940ef87
+
+SETUP
+Instrument: DYCA
+Instrument ID: 1
+LIMIT price: 45.72
+Initial cash: 1000000.00
+Quantity per request: 13123
+Notional per request: 599983.56
+Combined notional: 1199967.12
+
+CONCURRENT REQUESTS
+
+Response A
+HTTP 400
+{"error":"Insufficient cash"}
+
+Response B
+HTTP 201
+Order ID: 335787
+Side: BUY
+Type: LIMIT
+Quantity: 13123
+Price: 45.72
+Initial status: PENDING
+Created at: 2026-08-27T21:19:27.087Z
+
+OBSERVED FOLLOW-UP STATE
+The accepted LIMIT subsequently transitioned from PENDING to FILLED before
+the follow-up GET /orders observation.
+
+This transition is permitted by the LIMIT order contract.
+
+FINAL STATE
+Race orders found: 1
+PENDING: 0
+FILLED: 1
+REJECTED: 0
+Committed notional: 599983.56
+Final cash: 400016.44
+DYCA holding quantity: 13123
+
+EXPECTED CASH
+1000000.00 - 599983.56 = 400016.44
+
+INVARIANTS
+PASS - Competing LIMIT BUY obligations did not exceed initial cash.
+PASS - Two financially committed ~600k LIMIT orders did not coexist.
+PASS - Final cash is not negative.
+PASS - Portfolio is consistent with the FILLED order.
+
+VERDICT
+PASS - No LIMIT reservation race invariant was violated in this controlled execution.

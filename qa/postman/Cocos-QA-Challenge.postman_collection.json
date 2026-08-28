@@ -1,0 +1,2618 @@
+{
+  "info": {
+    "_postman_id": "82550838-5d01-4da5-803a-7c4c0a5935da",
+    "name": "Cocos QA Challenge - API",
+    "description": "Collection de exploración y validación manual para el challenge QA Automation de Cocos.\n\nObjetivos:\n- Entender contratos y reglas de negocio.\n- Reproducir escenarios de forma trazable.\n- Servir como apoyo manual; NO reemplaza la suite automatizada.\n- Permitir ejecutar golden path con bugsTier=off y luego comparar easy/medium/hard.\n\nVariables principales:\n- baseUrl\n- candidateId\n- altCandidateId\n- bugsTier\n- ticker\n- searchQuery\n\nRecomendación:\n1) Seleccionar el environment incluido.\n2) Mantener bugsTier=off durante exploración golden.\n3) Ejecutar \"02 - Golden Flow - MARKET\" completo para un flujo determinístico.\n4) Ejecutar carpetas LIMIT entendiendo que la resolución posterior a PENDING es no determinística.\n5) Cambiar bugsTier sólo cuando la baseline off esté entendida y estable.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const requiredVars = [\"baseUrl\", \"candidateId\", \"bugsTier\"];",
+          "for (const name of requiredVars) {",
+          "  const value = pm.variables.get(name);",
+          "  if (value === undefined || value === null || String(value).trim() === \"\") {",
+          "    throw new Error(`Missing required Postman variable: ${name}`);",
+          "  }",
+          "}",
+          "",
+          "const normalizedTier = String(pm.variables.get(\"bugsTier\")).trim().toLowerCase();",
+          "const allowedTiers = [\"off\", \"easy\", \"medium\", \"hard\"];",
+          "if (!allowedTiers.includes(normalizedTier)) {",
+          "  throw new Error(`Invalid bugsTier=\"${normalizedTier}\". Expected: ${allowedTiers.join(\", \")}`);",
+          "}",
+          "pm.collectionVariables.set(\"bugsTier\", normalizedTier);"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"No 5xx response\", function () {",
+          "  pm.expect(pm.response.code).to.be.below(500);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://dummy-api-topaz.vercel.app",
+      "type": "string"
+    },
+    {
+      "key": "candidateId",
+      "value": "sebastian-regini-cocos-qa",
+      "type": "string"
+    },
+    {
+      "key": "altCandidateId",
+      "value": "sebastian-regini-cocos-qa-alt",
+      "type": "string"
+    },
+    {
+      "key": "bugsTier",
+      "value": "off",
+      "type": "string"
+    },
+    {
+      "key": "ticker",
+      "value": "DYCA",
+      "type": "string"
+    },
+    {
+      "key": "searchQuery",
+      "value": "DYC",
+      "type": "string"
+    },
+    {
+      "key": "instrumentId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "marketBuyQty",
+      "value": "10",
+      "type": "string"
+    },
+    {
+      "key": "marketSellQty",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "limitQty",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "limitBuyPrice",
+      "value": "40",
+      "type": "string"
+    },
+    {
+      "key": "limitSellPrice",
+      "value": "60",
+      "type": "string"
+    },
+    {
+      "key": "amountArs",
+      "value": "1000",
+      "type": "string"
+    },
+    {
+      "key": "lastPrice",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "closePrice",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "initialCash",
+      "value": "1000000",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "executionPrice",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "limitCurrentStatus",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - API Reference",
+      "description": "Requests aislados para explorar cada endpoint y su contrato sin depender de un flujo completo.",
+      "item": [
+        {
+          "name": "GET Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Health check. La app no lo consume, pero sirve para validar disponibilidad."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Instruments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/instruments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "instruments"
+              ]
+            },
+            "description": "Lista de instrumentos compartidos y read-only. Captura instrumentId/lastPrice/closePrice para {{ticker}}."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Response is a non-empty array\", () => {",
+                  "  pm.expect(body).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Instrument contract is valid\", () => {",
+                  "  body.forEach((it) => {",
+                  "    pm.expect(it).to.have.property(\"ticker\").that.is.a(\"string\");",
+                  "    pm.expect(it).to.have.property(\"name\").that.is.a(\"string\");",
+                  "    pm.expect(it).to.have.property(\"last_price\").that.is.a(\"number\");",
+                  "    pm.expect(it).to.have.property(\"close_price\").that.is.a(\"number\");",
+                  "    if (it.id !== undefined) pm.expect(it.id).to.be.a(\"number\");",
+                  "  });",
+                  "});",
+                  "const ticker = String(pm.variables.get(\"ticker\") || \"\").toUpperCase();",
+                  "const selected = body.find((it) => String(it.ticker).toUpperCase() === ticker);",
+                  "if (selected) {",
+                  "  pm.collectionVariables.set(\"instrumentId\", String(selected.id));",
+                  "  pm.collectionVariables.set(\"lastPrice\", String(selected.last_price));",
+                  "  pm.collectionVariables.set(\"closePrice\", String(selected.close_price));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Search",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?query={{searchQuery}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "{{searchQuery}}"
+                }
+              ]
+            },
+            "description": "Búsqueda por ticker. Modificar {{searchQuery}} para explorar exact match, partial, casing y negativos."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Search response is an array\", () => pm.expect(body).to.be.an(\"array\"));",
+                  "pm.test(\"Search results respect instrument contract\", () => {",
+                  "  body.forEach((it) => {",
+                  "    pm.expect(it.ticker).to.be.a(\"string\");",
+                  "    pm.expect(it.name).to.be.a(\"string\");",
+                  "    pm.expect(it.last_price).to.be.a(\"number\");",
+                  "    pm.expect(it.close_price).to.be.a(\"number\");",
+                  "  });",
+                  "});",
+                  "const q = String(pm.variables.get(\"searchQuery\") || \"\").trim().toUpperCase();",
+                  "if (q) {",
+                  "  pm.test(\"Returned tickers match the query\", () => {",
+                  "    body.forEach((it) => pm.expect(String(it.ticker).toUpperCase()).to.include(q));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Portfolio",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/portfolio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "portfolio"
+              ]
+            },
+            "description": "Portfolio derivado de órdenes FILLED y neto de reservas PENDING."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Portfolio contract is valid\", () => {",
+                  "  pm.expect(body).to.have.property(\"cash\").that.is.a(\"number\");",
+                  "  pm.expect(body).to.have.property(\"holdings\").that.is.an(\"array\");",
+                  "  body.holdings.forEach((h) => {",
+                  "    pm.expect(h).to.have.property(\"ticker\").that.is.a(\"string\");",
+                  "    pm.expect(h).to.have.property(\"quantity\").that.is.a(\"number\");",
+                  "    pm.expect(h).to.have.property(\"last_price\").that.is.a(\"number\");",
+                  "    pm.expect(h).to.have.property(\"close_price\").that.is.a(\"number\");",
+                  "    pm.expect(h).to.have.property(\"avg_cost_price\").that.is.a(\"number\");",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Historial de órdenes del candidateId actual."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const raw = pm.response.json();",
+                  "const orders = Array.isArray(raw) ? raw : (Array.isArray(raw.value) ? raw.value : []);",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Orders response is a collection\", () => {",
+                  "  pm.expect(orders).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Every order has a valid contract\", () => {",
+                  "  orders.forEach((o) => {",
+                  "    pm.expect(o.id).to.exist;",
+                  "    pm.expect(o.instrument_id).to.be.a(\"number\");",
+                  "    pm.expect([\"BUY\", \"SELL\"]).to.include(o.side);",
+                  "    pm.expect([\"MARKET\", \"LIMIT\"]).to.include(o.type);",
+                  "    pm.expect(o.quantity).to.be.a(\"number\");",
+                  "    pm.expect([\"FILLED\", \"PENDING\", \"REJECTED\"]).to.include(o.status);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reset"
+              ]
+            },
+            "description": "Borra el estado del candidateId actual. Úsese solo en sandbox/challenge."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Reset succeeds\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(body).to.have.property(\"ok\", true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST BUY MARKET",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Compra MARKET por cantidad exacta. Esperado: FILLED al last_price.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"BUY\",\n  \"type\": \"MARKET\",\n  \"quantity\": {{marketBuyQty}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Order creation succeeds\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"MARKET order is FILLED\", () => pm.expect(body.status).to.eql(\"FILLED\"));",
+                  "pm.test(\"Order id is returned\", () => pm.expect(body.id).to.exist);",
+                  "pm.collectionVariables.set(\"orderId\", String(body.id));",
+                  "if (body.price !== undefined) pm.collectionVariables.set(\"executionPrice\", String(body.price));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST SELL MARKET",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Venta MARKET. Requiere holdings suficientes. Esperado: FILLED al last_price.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"SELL\",\n  \"type\": \"MARKET\",\n  \"quantity\": {{marketSellQty}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Order creation succeeds\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"MARKET order is FILLED\", () => pm.expect(body.status).to.eql(\"FILLED\"));",
+                  "pm.test(\"Order id is returned\", () => pm.expect(body.id).to.exist);",
+                  "pm.collectionVariables.set(\"orderId\", String(body.id));",
+                  "if (body.price !== undefined) pm.collectionVariables.set(\"executionPrice\", String(body.price));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST BUY LIMIT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Compra LIMIT. Se crea PENDING; luego puede seguir PENDING, FILLED o REJECTED.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"quantity\": {{limitQty}},\n  \"price\": {{limitBuyPrice}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Order creation succeeds\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"LIMIT order is created as PENDING\", () => pm.expect(body.status).to.eql(\"PENDING\"));",
+                  "pm.test(\"Order id is returned\", () => pm.expect(body.id).to.exist);",
+                  "pm.collectionVariables.set(\"orderId\", String(body.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST SELL LIMIT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Venta LIMIT. Requiere holdings; la reserva reduce acciones disponibles mientras está PENDING.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"SELL\",\n  \"type\": \"LIMIT\",\n  \"quantity\": {{limitQty}},\n  \"price\": {{limitSellPrice}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Order creation succeeds\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"LIMIT order is created as PENDING\", () => pm.expect(body.status).to.eql(\"PENDING\"));",
+                  "pm.test(\"Order id is returned\", () => pm.expect(body.id).to.exist);",
+                  "pm.collectionVariables.set(\"orderId\", String(body.id));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Golden Flow - MARKET",
+      "description": "Ejecutar la carpeta completa en orden. Es determinística con bugsTier=off.",
+      "item": [
+        {
+          "name": "00 - Reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reset"
+              ]
+            },
+            "description": "Precondición: cuenta limpia."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Reset succeeds\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(body).to.have.property(\"ok\", true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01 - Load Instrument",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/instruments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "instruments"
+              ]
+            },
+            "description": "Captura instrumentId y lastPrice para {{ticker}}."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Response is a non-empty array\", () => {",
+                  "  pm.expect(body).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Instrument contract is valid\", () => {",
+                  "  body.forEach((it) => {",
+                  "    pm.expect(it).to.have.property(\"ticker\").that.is.a(\"string\");",
+                  "    pm.expect(it).to.have.property(\"name\").that.is.a(\"string\");",
+                  "    pm.expect(it).to.have.property(\"last_price\").that.is.a(\"number\");",
+                  "    pm.expect(it).to.have.property(\"close_price\").that.is.a(\"number\");",
+                  "    if (it.id !== undefined) pm.expect(it.id).to.be.a(\"number\");",
+                  "  });",
+                  "});",
+                  "const ticker = String(pm.variables.get(\"ticker\") || \"\").toUpperCase();",
+                  "const selected = body.find((it) => String(it.ticker).toUpperCase() === ticker);",
+                  "if (selected) {",
+                  "  pm.collectionVariables.set(\"instrumentId\", String(selected.id));",
+                  "  pm.collectionVariables.set(\"lastPrice\", String(selected.last_price));",
+                  "  pm.collectionVariables.set(\"closePrice\", String(selected.close_price));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Baseline Portfolio",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/portfolio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "portfolio"
+              ]
+            },
+            "description": "Esperado después de reset: cash=1,000,000 y holdings=[]"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Fresh account baseline\", () => {",
+                  "  pm.expect(body.cash).to.eql(1000000);",
+                  "  pm.expect(body.holdings).to.be.an(\"array\").that.is.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"initialCash\", String(body.cash));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - BUY MARKET",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "P0. Compra determinística. Debe quedar FILLED.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"BUY\",\n  \"type\": \"MARKET\",\n  \"quantity\": {{marketBuyQty}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Order creation succeeds\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"MARKET order is FILLED\", () => pm.expect(body.status).to.eql(\"FILLED\"));",
+                  "pm.test(\"Order id is returned\", () => pm.expect(body.id).to.exist);",
+                  "pm.collectionVariables.set(\"orderId\", String(body.id));",
+                  "if (body.price !== undefined) pm.collectionVariables.set(\"executionPrice\", String(body.price));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Verify Portfolio After BUY",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/portfolio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "portfolio"
+              ]
+            },
+            "description": "Verifica cash y holding luego del BUY MARKET."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const initial = Number(pm.variables.get(\"initialCash\"));",
+                  "const qty = Number(pm.variables.get(\"marketBuyQty\"));",
+                  "const price = Number(pm.variables.get(\"lastPrice\"));",
+                  "const expectedCash = initial - qty * price;",
+                  "const ticker = String(pm.variables.get(\"ticker\"));",
+                  "const holding = body.holdings.find((h) => h.ticker === ticker);",
+                  "pm.test(\"Cash is debited by BUY notional\", () => pm.expect(body.cash).to.be.closeTo(expectedCash, 0.0001));",
+                  "pm.test(\"Holding is created with expected quantity\", () => {",
+                  "  pm.expect(holding).to.exist;",
+                  "  pm.expect(holding.quantity).to.eql(qty);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Verify BUY In Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Busca la orden creada por orderId y valida sus atributos."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const raw = pm.response.json();",
+                  "const orders = Array.isArray(raw) ? raw : (Array.isArray(raw.value) ? raw.value : []);",
+                  "const orderId = String(pm.variables.get(\"orderId\"));",
+                  "const order = orders.find((o) => String(o.id) === orderId);",
+                  "pm.test(\"Created BUY is present\", () => pm.expect(order).to.exist);",
+                  "pm.test(\"Created BUY has expected business fields\", () => {",
+                  "  pm.expect(order.side).to.eql(\"BUY\");",
+                  "  pm.expect(order.type).to.eql(\"MARKET\");",
+                  "  pm.expect(order.status).to.eql(\"FILLED\");",
+                  "  pm.expect(order.quantity).to.eql(Number(pm.variables.get(\"marketBuyQty\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - SELL MARKET",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "P0. Venta parcial de la posición creada en este mismo flujo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"SELL\",\n  \"type\": \"MARKET\",\n  \"quantity\": {{marketSellQty}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Order creation succeeds\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"MARKET order is FILLED\", () => pm.expect(body.status).to.eql(\"FILLED\"));",
+                  "pm.test(\"Order id is returned\", () => pm.expect(body.id).to.exist);",
+                  "pm.collectionVariables.set(\"orderId\", String(body.id));",
+                  "if (body.price !== undefined) pm.collectionVariables.set(\"executionPrice\", String(body.price));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Verify Portfolio After SELL",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/portfolio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "portfolio"
+              ]
+            },
+            "description": "Verifica cash y holdings tras la venta parcial."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const initial = Number(pm.variables.get(\"initialCash\"));",
+                  "const buyQty = Number(pm.variables.get(\"marketBuyQty\"));",
+                  "const sellQty = Number(pm.variables.get(\"marketSellQty\"));",
+                  "const price = Number(pm.variables.get(\"lastPrice\"));",
+                  "const expectedCash = initial - (buyQty * price) + (sellQty * price);",
+                  "const expectedQty = buyQty - sellQty;",
+                  "const ticker = String(pm.variables.get(\"ticker\"));",
+                  "const holding = body.holdings.find((h) => h.ticker === ticker);",
+                  "pm.test(\"Cash reflects BUY then SELL\", () => pm.expect(body.cash).to.be.closeTo(expectedCash, 0.0001));",
+                  "pm.test(\"Holding quantity is reduced\", () => {",
+                  "  pm.expect(holding).to.exist;",
+                  "  pm.expect(holding.quantity).to.eql(expectedQty);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Flow - LIMIT BUY Reservation",
+      "description": "Explora reservas de cash. La creación es determinística (PENDING), la resolución posterior NO lo es.",
+      "item": [
+        {
+          "name": "00 - Reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reset"
+              ]
+            },
+            "description": "Cuenta limpia."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Reset succeeds\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(body).to.have.property(\"ok\", true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01 - Load Instrument",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/instruments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "instruments"
+              ]
+            },
+            "description": "Captura instrumentId y precios."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Response is a non-empty array\", () => {",
+                  "  pm.expect(body).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Instrument contract is valid\", () => {",
+                  "  body.forEach((it) => {",
+                  "    pm.expect(it).to.have.property(\"ticker\").that.is.a(\"string\");",
+                  "    pm.expect(it).to.have.property(\"name\").that.is.a(\"string\");",
+                  "    pm.expect(it).to.have.property(\"last_price\").that.is.a(\"number\");",
+                  "    pm.expect(it).to.have.property(\"close_price\").that.is.a(\"number\");",
+                  "    if (it.id !== undefined) pm.expect(it.id).to.be.a(\"number\");",
+                  "  });",
+                  "});",
+                  "const ticker = String(pm.variables.get(\"ticker\") || \"\").toUpperCase();",
+                  "const selected = body.find((it) => String(it.ticker).toUpperCase() === ticker);",
+                  "if (selected) {",
+                  "  pm.collectionVariables.set(\"instrumentId\", String(selected.id));",
+                  "  pm.collectionVariables.set(\"lastPrice\", String(selected.last_price));",
+                  "  pm.collectionVariables.set(\"closePrice\", String(selected.close_price));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Baseline Portfolio",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/portfolio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "portfolio"
+              ]
+            },
+            "description": "Captura cash inicial."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Fresh cash is 1,000,000\", () => pm.expect(body.cash).to.eql(1000000));",
+                  "pm.collectionVariables.set(\"initialCash\", String(body.cash));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - BUY LIMIT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Debe crearse PENDING. Reserva teórica = quantity * limit price.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"quantity\": {{limitQty}},\n  \"price\": {{limitBuyPrice}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Order creation succeeds\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"LIMIT order is created as PENDING\", () => pm.expect(body.status).to.eql(\"PENDING\"));",
+                  "pm.test(\"Order id is returned\", () => pm.expect(body.id).to.exist);",
+                  "pm.collectionVariables.set(\"orderId\", String(body.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Inspect LIMIT Order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "No asume que siga PENDING: la resolución es no determinística."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const raw = pm.response.json();",
+                  "const orders = Array.isArray(raw) ? raw : (Array.isArray(raw.value) ? raw.value : []);",
+                  "const order = orders.find((o) => String(o.id) === String(pm.variables.get(\"orderId\")));",
+                  "pm.test(\"LIMIT order exists\", () => pm.expect(order).to.exist);",
+                  "pm.test(\"LIMIT state is valid\", () => pm.expect([\"PENDING\", \"FILLED\", \"REJECTED\"]).to.include(order.status));",
+                  "pm.collectionVariables.set(\"limitCurrentStatus\", order ? order.status : \"UNKNOWN\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Inspect Portfolio Reservation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/portfolio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "portfolio"
+              ]
+            },
+            "description": "Sólo exige reserva si la orden sigue PENDING al momento de consultar."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const status = String(pm.variables.get(\"limitCurrentStatus\"));",
+                  "const initial = Number(pm.variables.get(\"initialCash\"));",
+                  "const qty = Number(pm.variables.get(\"limitQty\"));",
+                  "const limitPrice = Number(pm.variables.get(\"limitBuyPrice\"));",
+                  "if (status === \"PENDING\") {",
+                  "  pm.test(\"Pending BUY reserves cash\", () => pm.expect(body.cash).to.be.closeTo(initial - qty * limitPrice, 0.0001));",
+                  "} else {",
+                  "  pm.test(\"Resolved LIMIT is handled without flaky expectation\", () => pm.expect([\"FILLED\", \"REJECTED\"]).to.include(status));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Flow - LIMIT SELL Reservation",
+      "description": "Crea holdings determinísticamente con MARKET y luego explora la reserva de acciones de una SELL LIMIT.",
+      "item": [
+        {
+          "name": "00 - Reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reset"
+              ]
+            },
+            "description": "Cuenta limpia."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Reset succeeds\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(body).to.have.property(\"ok\", true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01 - Load Instrument",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/instruments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "instruments"
+              ]
+            },
+            "description": "Captura instrumento."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Response is a non-empty array\", () => {",
+                  "  pm.expect(body).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Instrument contract is valid\", () => {",
+                  "  body.forEach((it) => {",
+                  "    pm.expect(it).to.have.property(\"ticker\").that.is.a(\"string\");",
+                  "    pm.expect(it).to.have.property(\"name\").that.is.a(\"string\");",
+                  "    pm.expect(it).to.have.property(\"last_price\").that.is.a(\"number\");",
+                  "    pm.expect(it).to.have.property(\"close_price\").that.is.a(\"number\");",
+                  "    if (it.id !== undefined) pm.expect(it.id).to.be.a(\"number\");",
+                  "  });",
+                  "});",
+                  "const ticker = String(pm.variables.get(\"ticker\") || \"\").toUpperCase();",
+                  "const selected = body.find((it) => String(it.ticker).toUpperCase() === ticker);",
+                  "if (selected) {",
+                  "  pm.collectionVariables.set(\"instrumentId\", String(selected.id));",
+                  "  pm.collectionVariables.set(\"lastPrice\", String(selected.last_price));",
+                  "  pm.collectionVariables.set(\"closePrice\", String(selected.close_price));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Seed Holdings With BUY MARKET",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Prepara holdings de forma determinística.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"BUY\",\n  \"type\": \"MARKET\",\n  \"quantity\": {{marketBuyQty}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Order creation succeeds\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"MARKET order is FILLED\", () => pm.expect(body.status).to.eql(\"FILLED\"));",
+                  "pm.test(\"Order id is returned\", () => pm.expect(body.id).to.exist);",
+                  "pm.collectionVariables.set(\"orderId\", String(body.id));",
+                  "if (body.price !== undefined) pm.collectionVariables.set(\"executionPrice\", String(body.price));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - SELL LIMIT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Debe crearse PENDING y reservar acciones.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"SELL\",\n  \"type\": \"LIMIT\",\n  \"quantity\": {{limitQty}},\n  \"price\": {{limitSellPrice}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Order creation succeeds\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"LIMIT order is created as PENDING\", () => pm.expect(body.status).to.eql(\"PENDING\"));",
+                  "pm.test(\"Order id is returned\", () => pm.expect(body.id).to.exist);",
+                  "pm.collectionVariables.set(\"orderId\", String(body.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Inspect LIMIT Order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Captura estado actual sin asumir resolución."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const raw = pm.response.json();",
+                  "const orders = Array.isArray(raw) ? raw : (Array.isArray(raw.value) ? raw.value : []);",
+                  "const order = orders.find((o) => String(o.id) === String(pm.variables.get(\"orderId\")));",
+                  "pm.test(\"SELL LIMIT exists\", () => pm.expect(order).to.exist);",
+                  "pm.test(\"SELL LIMIT state is valid\", () => pm.expect([\"PENDING\", \"FILLED\", \"REJECTED\"]).to.include(order.status));",
+                  "pm.collectionVariables.set(\"limitCurrentStatus\", order ? order.status : \"UNKNOWN\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Inspect Portfolio",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/portfolio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "portfolio"
+              ]
+            },
+            "description": "Usar junto con el estado de la orden para analizar holdings netos de reserva."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Portfolio contract is valid\", () => {",
+                  "  pm.expect(body).to.have.property(\"cash\").that.is.a(\"number\");",
+                  "  pm.expect(body).to.have.property(\"holdings\").that.is.an(\"array\");",
+                  "  body.holdings.forEach((h) => {",
+                  "    pm.expect(h).to.have.property(\"ticker\").that.is.a(\"string\");",
+                  "    pm.expect(h).to.have.property(\"quantity\").that.is.a(\"number\");",
+                  "    pm.expect(h).to.have.property(\"last_price\").that.is.a(\"number\");",
+                  "    pm.expect(h).to.have.property(\"close_price\").that.is.a(\"number\");",
+                  "    pm.expect(h).to.have.property(\"avg_cost_price\").that.is.a(\"number\");",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Negative & Contract",
+      "description": "Casos negativos de headers, enums, quantity y reglas de negocio. No dependen de easy/medium/hard.",
+      "item": [
+        {
+          "name": "01 - Missing X-Enable-Bugs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/instruments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "instruments"
+              ]
+            },
+            "description": "X-Enable-Bugs es requerido globalmente."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request is rejected with 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Invalid X-Enable-Bugs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "banana",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/instruments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "instruments"
+              ]
+            },
+            "description": "Tier inválido debe responder 400."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request is rejected with 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Missing Candidate - Portfolio",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/portfolio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "portfolio"
+              ]
+            },
+            "description": "Portfolio requiere X-Candidate-Id."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request is rejected with 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Missing Candidate - Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Orders requiere X-Candidate-Id."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request is rejected with 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Missing Candidate - Reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reset"
+              ]
+            },
+            "description": "Reset requiere X-Candidate-Id."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request is rejected with 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - quantity = 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "quantity debe ser entero positivo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"BUY\",\n  \"type\": \"MARKET\",\n  \"quantity\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request is rejected with 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - quantity = -1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "quantity negativa debe rechazarse.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"BUY\",\n  \"type\": \"MARKET\",\n  \"quantity\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request is rejected with 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - quantity = 1.5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "No se admiten acciones fraccionarias.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"BUY\",\n  \"type\": \"MARKET\",\n  \"quantity\": 1.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request is rejected with 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Invalid side",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "side sólo puede ser BUY o SELL.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"HOLD\",\n  \"type\": \"MARKET\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request is rejected with 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 - Invalid type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "type sólo puede ser MARKET o LIMIT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"BUY\",\n  \"type\": \"STOP\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request is rejected with 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 - LIMIT without price",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "LIMIT requiere price.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request is rejected with 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 - Reset Before Business Negatives",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reset"
+              ]
+            },
+            "description": "Ejecutar antes de insufficient cash / sell without holdings."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Reset succeeds\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(body).to.have.property(\"ok\", true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 - BUY Insufficient Cash",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "La operación no debe quedar FILLED si excede el cash disponible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"BUY\",\n  \"type\": \"MARKET\",\n  \"quantity\": 999999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let body = null;",
+                  "try { body = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Invalid business operation is not accepted as FILLED\", () => {",
+                  "  if (pm.response.code >= 400 && pm.response.code < 500) {",
+                  "    pm.expect(pm.response.code).to.be.within(400, 499);",
+                  "  } else {",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "    pm.expect(body.status).to.eql(\"REJECTED\");",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 - SELL Without Holdings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Con cuenta reseteada no debe poder venderse sin tenencias.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"SELL\",\n  \"type\": \"MARKET\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let body = null;",
+                  "try { body = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Invalid business operation is not accepted as FILLED\", () => {",
+                  "  if (pm.response.code >= 400 && pm.response.code < 500) {",
+                  "    pm.expect(pm.response.code).to.be.within(400, 499);",
+                  "  } else {",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "    pm.expect(body.status).to.eql(\"REJECTED\");",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Candidate Isolation",
+      "description": "Valida aislamiento de estado entre candidateId y altCandidateId. Ejecutar la carpeta en orden.",
+      "item": [
+        {
+          "name": "00 - Reset Candidate A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reset"
+              ]
+            },
+            "description": "Resetea candidateId principal."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Reset succeeds\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(body).to.have.property(\"ok\", true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01 - Reset Candidate B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{altCandidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reset"
+              ]
+            },
+            "description": "Resetea tenant alternativo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Reset succeeds\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  pm.expect(body).to.have.property(\"ok\", true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - BUY MARKET Candidate A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Sólo Candidate A opera.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"instrument_id\": {{instrumentId}},\n  \"side\": \"BUY\",\n  \"type\": \"MARKET\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Order creation succeeds\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"MARKET order is FILLED\", () => pm.expect(body.status).to.eql(\"FILLED\"));",
+                  "pm.test(\"Order id is returned\", () => pm.expect(body.id).to.exist);",
+                  "pm.collectionVariables.set(\"orderId\", String(body.id));",
+                  "if (body.price !== undefined) pm.collectionVariables.set(\"executionPrice\", String(body.price));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Portfolio Candidate A",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{candidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/portfolio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "portfolio"
+              ]
+            },
+            "description": "A debe reflejar su operación."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Candidate A has a position\", () => pm.expect(body.holdings).to.be.an(\"array\").that.is.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Portfolio Candidate B",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Enable-Bugs",
+                "value": "{{bugsTier}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Candidate-Id",
+                "value": "{{altCandidateId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/portfolio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "portfolio"
+              ]
+            },
+            "description": "B debe permanecer con estado inicial."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Candidate B remains isolated\", () => {",
+                  "  pm.expect(body.cash).to.eql(1000000);",
+                  "  pm.expect(body.holdings).to.be.an(\"array\").that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
